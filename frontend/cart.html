@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Your Cart | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>🛒 Your Cart</h1>
+    <a href="product-list.html" class="back-link">⬅ Continue Shopping</a>
+  </header>
+
+  <main id="cart-container">
+    <p>Loading your cart...</p>
+  </main>
+
+  <footer>
+    <p>© 2025 <b>Satiba E-Store</b></p>
+  </footer>
+
+  <script>
+    // 🔐 Auto-refresh access token if expired
+async function getValidToken() {
+  let access = localStorage.getItem("access");
+  const refresh = localStorage.getItem("refresh");
+
+  // Verify access token validity
+  const verifyRes = await fetch("http://127.0.0.1:8000/api/token/verify/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: access })
+  });
+
+  if (verifyRes.status === 200) {
+    return access; // still valid
+  }
+
+  // Refresh the token if expired
+  const refreshRes = await fetch("http://127.0.0.1:8000/api/token/refresh/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh })
+  });
+
+  const data = await refreshRes.json();
+  if (data.access) {
+    localStorage.setItem("access", data.access);
+    return data.access;
+  } else {
+    alert("Session expired! Please log in again.");
+    window.location.href = "login.html";
+  }
+}
+
+    async function loadCart() {
+      const token = localStorage.getItem("access");
+
+      if (!token) {
+        alert("⚠️ Please login first to view your cart!");
+        window.location.href = "login.html";
+        return;
+      }
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/api/cart/", {
+          method: "GET",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token
+          }
+        });
+
+        if (res.status === 401) {
+          alert("⚠️ Session expired. Please login again.");
+          localStorage.removeItem("access");
+          window.location.href = "login.html";
+          return;
+        }
+
+        const data = await res.json();
+
+        // If cart is empty
+        if (!data.length) {
+          document.getElementById("cart-container").innerHTML =
+            "<p>Your cart is empty. 🛍️</p>";
+          return;
+        }
+
+        // Render cart items
+        const container = document.getElementById("cart-container");
+        container.innerHTML = `
+          <ul>
+            ${data.map(item => `
+              <li>
+                <b>${item.product_name || "Unnamed Product"}</b> × ${item.quantity}
+                <span> = ₹${item.total_price}</span>
+              </li>
+            `).join("")}
+          </ul>
+          <h3>Total: ₹${data.reduce((sum, i) => sum + i.total_price, 0)}</h3>
+          <button onclick="proceedToCheckout()">Proceed to Checkout</button>
+        `;
+      } catch (err) {
+        console.error("Cart load error:", err);
+        alert("⚠️ Unable to load checkout.");
+      }
+    }
+
+    function proceedToCheckout() {
+      window.location.href = "checkout.html";
+    }
+
+    loadCart();
+  </script>
+</body>
+</html>

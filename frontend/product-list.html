@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Products | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="index.html" class="logo">🛍️ Satiba E-Store</a>
+    <div class="nav-links">
+      <a href="product-list.html">Products</a>
+      <a href="cart.html">Cart</a>
+      <a href="login.html">Login</a>
+    </div>
+  </nav>
+
+  <!-- Header -->
+  <header class="hero">
+    <h1>🛍️ <span class="brand">Satiba E-Store</span></h1>
+    <p class="tagline">Your one-stop shop for amazing gadgets</p>
+  </header>
+
+  <!-- Product Section -->
+  <main class="product-section" id="product-list"></main>
+
+  <footer>
+    <p>© 2025 <b>Satiba E-Store</b> | Built with ❤️ using Django + HTML + JS</p>
+  </footer>
+
+  <script src="auth.js"></script> <!-- include token helper -->
+
+  <script>
+    const productList = document.getElementById("product-list");
+
+    // ✅ Static demo product data with correct image paths
+    const products = [
+      {
+        id: 1,
+        name: "Wireless Keyboard",
+        price: 1199,
+        image: "assets/images/keyboard copy.jpg"
+      },
+      {
+        id: 2,
+        name: "Wireless Mouse",
+        price: 799,
+        image: "assets/images/mouse.jpg"
+      },
+      {
+        id: 3,
+        name: "Stylish T-shirt",
+        price: 1598,
+        image: "assets/images/tshirt.jpg"
+      }
+    ];
+
+    // Load products dynamically
+    function loadProducts() {
+      productList.innerHTML = products.map(product => `
+        <div class="product-card">
+          <img src="${product.image}" alt="${product.name}" onclick="goToDetail(${product.id})" style="cursor:pointer;" />
+          <h3>${product.name}</h3>
+          <p class="price">₹${product.price}</p>
+          <button class="btn" onclick="addToCart(${product.id})">Add to Cart</button>
+        </div>
+      `).join("");
+    }
+
+    // Navigate to product detail page
+    function goToDetail(productId) {
+      window.location.href = `product-detail.html?id=${productId}`;
+    }
+
+    // Add to cart function
+    async function addToCart(productId) {
+      try {
+        const token = localStorage.getItem("access");
+
+        if (!token) {
+          alert("⚠️ Please login first.");
+          window.location.href = "login.html";
+          return;
+        }
+
+        const res = await fetch("http://127.0.0.1:8000/api/cart/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + token,
+          },
+          body: JSON.stringify({ product_id: productId, quantity: 1 }),
+        });
+
+        if (res.ok) {
+          alert("✅ Product added to cart!");
+        } else if (res.status === 401) {
+          alert("⚠️ Unauthorized: Please login again.");
+          window.location.href = "login.html";
+        } else {
+          alert("⚠️ Failed to add product. Check backend connection.");
+        }
+      } catch (err) {
+        console.error("AddToCart Error:", err);
+        alert("⚠️ Unable to connect to backend.");
+      }
+    }
+
+    loadProducts();
+  </script>
+</body>
+</html>

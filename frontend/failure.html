@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Failed | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      background-color: #fff5f5;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    .fail-box {
+      background: #fff;
+      padding: 2rem 3rem;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+      text-align: center;
+      max-width: 400px;
+      width: 90%;
+    }
+
+    h1 {
+      color: #e63946;
+      font-size: 1.8rem;
+    }
+
+    p {
+      color: #555;
+      margin: 10px 0;
+    }
+
+    .details {
+      background: #f9f9f9;
+      padding: 15px;
+      border-radius: 10px;
+      margin-top: 15px;
+    }
+
+    .details b {
+      color: #222;
+    }
+
+    .btn {
+      margin-top: 20px;
+      display: inline-block;
+      padding: 10px 20px;
+      background: #007bff;
+      color: white;
+      border-radius: 8px;
+      text-decoration: none;
+      font-weight: bold;
+    }
+
+    .btn:hover {
+      background: #0056b3;
+    }
+  </style>
+</head>
+<body>
+  <div class="fail-box">
+    <h1>❌ Payment Failed</h1>
+    <p>Something went wrong during the payment process.</p>
+
+    <div class="details">
+      <p><b>Order ID:</b> <span id="order-id">N/A</span></p>
+      <p><b>Payment ID:</b> <span id="payment-id">N/A</span></p>
+      <p><b>Reason:</b> <span id="reason">Transaction could not be completed.</span></p>
+    </div>
+
+    <a href="payment.html" class="btn">Try Again</a>
+  </div>
+
+  <script>
+    
+    const urlParams = new URLSearchParams(window.location.search);
+    const orderId = urlParams.get("order_id");
+    const paymentId = urlParams.get("payment_id");
+    const reason = urlParams.get("reason") || "Transaction failed or cancelled.";
+
+    document.getElementById("order-id").textContent = orderId || "N/A";
+    document.getElementById("payment-id").textContent = paymentId || "N/A";
+    document.getElementById("reason").textContent = reason;
+  </script>
+</body>
+</html>

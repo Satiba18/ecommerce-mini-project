@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Checkout</h1>
+    <p>Review your order before payment.</p>
+
+    <!-- Summary Section -->
+    <div id="order-summary">
+      <p>Loading your cart...</p>
+    </div>
+  </div>
+
+  <script>
+    // 🔐 Auto-refresh access token if expired
+async function getValidToken() {
+  let access = localStorage.getItem("access");
+  const refresh = localStorage.getItem("refresh");
+
+  // Verify access token validity
+  const verifyRes = await fetch("http://127.0.0.1:8000/api/token/verify/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: access })
+  });
+
+  if (verifyRes.status === 200) {
+    return access; // still valid
+  }
+
+  // Refresh the token if expired
+  const refreshRes = await fetch("http://127.0.0.1:8000/api/token/refresh/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh })
+  });
+
+  const data = await refreshRes.json();
+  if (data.access) {
+    localStorage.setItem("access", data.access);
+    return data.access;
+  } else {
+    alert("Session expired! Please log in again.");
+    window.location.href = "login.html";
+  }
+}
+
+async function getValidToken() {
+  let token = localStorage.getItem("access");
+  const refresh = localStorage.getItem("refresh");
+
+  const res = await fetch("http://127.0.0.1:8000/api/token/verify/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token })
+  });
+
+  if (res.status === 200) return token;
+
+  const refreshRes = await fetch("http://127.0.0.1:8000/api/token/refresh/", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ refresh })
+  });
+  const data = await refreshRes.json();
+  localStorage.setItem("access", data.access);
+  return data.access;
+}
+
+// Then use it like this:
+async function loadCheckout() {
+  const token = await getValidToken();
+  const res = await fetch("http://127.0.0.1:8000/api/cart/", {
+    headers: {
+      "Authorization": "Bearer " + token
+    }
+  });
+  const data = await res.json();
+  console.log("Cart Data:", data);
+}
+</script>
+
+
+  <script>
+  // ✅ Load checkout details from backend
+  async function initCheckout() {
+    const token = localStorage.getItem("access");
+
+    if (!token) {
+      alert("⚠️ Please login first!");
+      window.location.href = "login.html";
+      return;
+    }
+
+    try {
+      const res = await fetch("http://127.0.0.1:8000/api/cart/", {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token
+        }
+      });
+
+      if (!res.ok) throw new Error("Unable to load checkout");
+
+      const cart = await res.json();
+      console.log("Cart data:", cart);
+
+      if (!cart.length) {
+        document.getElementById("order-summary").innerHTML =
+          "<p>Your cart is empty 🛍️</p>";
+        return;
+      }
+
+      // Calculate total
+      const total = cart.reduce((sum, item) => sum + item.total_price, 0);
+
+      // Render checkout summary
+      document.getElementById("order-summary").innerHTML = `
+        <ul>
+          ${cart.map(item => `
+            <li>${item.product_name || "Product"} × ${item.quantity} = ₹${item.total_price}</li>
+          `).join("")}
+        </ul>
+        <h3>Total Amount: ₹${total}</h3>
+        <button id="proceed-pay" class="btn">Proceed to Payment</button>
+      `;
+
+      // Add event listener dynamically
+      document.getElementById("proceed-pay").addEventListener("click", () => proceedToPayment(total));
+
+    } catch (error) {
+      console.error("Checkout load error:", error);
+      alert("⚠️ " + error.message);
+    }
+  }
+
+  // ✅ Go to payment page with total amount
+  function proceedToPayment(total) {
+    window.location.href = `payment.html?amount=${total}`;
+  }
+
+  // Initialize checkout page
+  initCheckout();
+  </script>
+</body>
+</html>

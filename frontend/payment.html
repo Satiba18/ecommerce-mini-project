@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Payment Checkout | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+  <div class="container">
+    <h1>🛍️ Satiba E-Store</h1>
+    <p class="subtitle">Complete your purchase securely with Razorpay</p>
+
+    <div id="order-summary" class="order-box">
+      <h2>Order Summary</h2>
+      <p>Loading your cart...</p>
+    </div>
+
+    <p class="note">⚠️ This is a test payment. No real money will be deducted.</p>
+  </div>
+
+  <script>
+  async function initPayment() {
+    try {
+      const token = localStorage.getItem("access");
+      if (!token) {
+        alert("Please login first!");
+        window.location.href = "login.html";
+        return;
+      }
+
+      // 1️⃣ Fetch user's cart
+      const res = await fetch("http://127.0.0.1:8000/api/cart/", {
+        headers: { "Authorization": "Bearer " + token }
+      });
+
+      if (!res.ok) {
+  const text = await res.text();
+  console.error("Cart fetch failed:", res.status, text);
+  alert("Unable to load checkout. Server returned " + res.status);
+  return;
+}
+
+      // 2️⃣ Calculate total and display items
+      const total = cart.reduce((sum, item) => sum + item.total_price, 0);
+      const productList = cart.map(item => `<li>${item.product_name} × ${item.quantity} = ₹${item.total_price}</li>`).join("");
+
+      document.getElementById("order-summary").innerHTML = `
+        <h2>Order Summary</h2>
+        <ul>${productList}</ul>
+        <p><b>Total Amount:</b> ₹${total}</p>
+        <button id="pay-btn" class="pay-btn">Pay ₹${total}</button>
+      `;
+
+      // 3️⃣ Attach payment handler
+      document.getElementById("pay-btn").addEventListener("click", async () => {
+        try {
+          // Create payment order from backend
+          const orderRes = await fetch("http://127.0.0.1:8000/api/create-payment/", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({ order_id: 1 })  // You can replace this with your real order_id logic
+          });
+
+          const data = await orderRes.json();
+          console.log("Backend order response:", data);
+
+          if (!orderRes.ok) {
+            alert("Failed to create payment order!");
+            return;
+          }
+
+          // Razorpay Checkout Options
+          const options = {
+            key: data.razorpay_key_id,
+            amount: data.amount * 100, // Amount in paise
+            currency: data.currency,
+            name: "Satiba E-Store",
+            description: "Test Payment Integration",
+            order_id: data.razorpay_order_id,
+            handler: async function (response) {
+              try {
+                const verifyResponse = await fetch("http://127.0.0.1:8000/api/verify-payment/", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({
+                    razorpay_payment_id: response.razorpay_payment_id,
+                    razorpay_order_id: response.razorpay_order_id,
+                    razorpay_signature: response.razorpay_signature
+                  })
+                });
+
+                const verifyData = await verifyResponse.json();
+
+                if (verifyData.message === "Payment verified successfully") {
+                  window.location.href = `success.html?order_id=${data.order_id}&payment_id=${response.razorpay_payment_id}&amount=${data.amount}`;
+                } else {
+                  window.location.href = `failure.html?order_id=${data.order_id}&payment_id=${response.razorpay_payment_id}&reason=${verifyData.message}`;
+                }
+              } catch (error) {
+                window.location.href = `failure.html?order_id=${data.order_id}&reason=Verification error`;
+              }
+            },
+            prefill: {
+              name: "Satiba",
+              email: "satiba@example.com",
+              contact: "9999999999"
+            },
+            theme: { color: "#007bff" }
+          };
+
+          const rzp = new Razorpay(options);
+          rzp.open();
+        } catch (err) {
+          console.error("Payment error:", err);
+          alert("Something went wrong during payment initialization.");
+        }
+      });
+
+    } catch (error) {
+      console.error(error);
+      alert("Failed to load payment page.");
+    }
+  }
+
+  initPayment();
+  </script>
+</body>
+</html>

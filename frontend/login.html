@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="auth-container">
+    <h1>🛍️ Satiba E-Store</h1>
+    <h2>Login to your account</h2>
+
+    <form id="loginForm">
+      <input type="text" id="username" placeholder="Username" required />
+      <input type="password" id="password" placeholder="Password" required />
+      <button type="submit">Login</button>
+      <p class="auth-link">
+        Don’t have an account? <a href="register.html">Register</a>
+      </p>
+    </form>
+  </div>
+
+  <script>
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const username = document.getElementById("username").value.trim();
+      const password = document.getElementById("password").value.trim();
+
+      if (!username || !password) {
+        alert("⚠️ Please enter both username and password!");
+        return;
+      }
+
+      try {
+        const res = await fetch("http://127.0.0.1:8000/api/token/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username, password })
+        });
+
+        // Handle response
+        if (res.ok) {
+          const data = await res.json();
+
+          // ✅ Store tokens locally for all future API calls
+          localStorage.setItem("access", data.access);
+          localStorage.setItem("refresh", data.refresh);
+
+          alert("✅ Login successful!");
+          window.location.href = "product-list.html";
+        } 
+        else if (res.status === 401) {
+          alert("❌ Invalid username or password. Please try again.");
+        } 
+        else if (res.status === 403) {
+          alert("⚠️ Forbidden: Backend rejected the request. Check CSRF_TRUSTED_ORIGINS in settings.py.");
+        } 
+        else {
+          const errorData = await res.text();
+          console.error("Unexpected response:", errorData);
+          alert("⚠️ Unexpected error. Please try again later.");
+        }
+      } catch (err) {
+        console.error("Login error:", err);
+        alert("⚠️ Server unreachable or connection error.");
+      }
+    });
+  </script>
+</body>
+</html>

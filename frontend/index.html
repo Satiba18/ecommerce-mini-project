@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Satiba E-Store | Home</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Poppins", sans-serif;
+      background-color: #f6f8fc;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+    }
+    header {
+      background: linear-gradient(90deg, #007bff, #0056b3);
+      color: #fff;
+      text-align: center;
+      padding: 2rem 1rem;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    }
+    header h1 { font-size: 2rem; margin-bottom: 0.3rem; }
+    header p { font-size: 1rem; opacity: 0.9; }
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-direction: column;
+      padding: 3rem 1rem;
+    }
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 30px;
+      justify-items: center;
+      width: 100%;
+      max-width: 1100px;
+    }
+    .card {
+      background-color: #fff;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+      padding: 20px;
+      text-align: center;
+      transition: all 0.3s ease;
+      width: 100%;
+      max-width: 300px;
+    }
+    .card:hover { transform: translateY(-5px); }
+    .card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin-bottom: 15px;
+    }
+    .card h3 { font-size: 18px; margin: 10px 0; color: #222; }
+    .card p { color: #007bff; font-weight: 600; font-size: 16px; margin-bottom: 15px; }
+    .btn {
+      background-color: #007bff;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font-size: 15px;
+      cursor: pointer;
+      transition: 0.3s ease;
+    }
+    .btn:hover { background-color: #0056b3; transform: scale(1.05); }
+    footer {
+      text-align: center;
+      background: #f1f3f6;
+      padding: 20px;
+      font-size: 14px;
+      color: #555;
+      border-top: 1px solid #ddd;
+      margin-top: auto;
+    }
+    footer span { color: #ff4b5c; font-weight: bold; }
+  </style>
+</head>
+<body>
+    <nav class="navbar">
+  <a href="index.html" class="logo">🛍️ Satiba E-Store</a>
+  <div class="nav-links">
+    <a href="product-list.html">Products</a>
+    <a href="cart.html">Cart</a>
+    <a href="login.html">Login</a>
+  </div>
+</nav>
+
+  <header>
+    <h1>🛍️ Satiba E-Store</h1>
+    <p>Your one-stop shop for amazing gadgets</p>
+  </header>
+
+  <main>
+    <div class="products">
+      <div class="card">
+        <img src="assets/keyboard.jpg" alt="Wireless Keyboard" />
+        <h3>Wireless Keyboard</h3>
+        <p>₹1199.00</p>
+        <button class="btn" onclick="addToCart(1)">Add to Cart</button>
+      </div>
+
+      <div class="card">
+        <img src="assets/mouse.jpg" alt="Wireless Mouse" />
+        <h3>Wireless Mouse</h3>
+        <p>₹799.00</p>
+        <button class="btn" onclick="addToCart(2)">Add to Cart</button>
+      </div>
+
+      <div class="card">
+        <img src="assets/tshirt.jpg" alt="Stylish T-shirt" />
+        <h3>Stylish T-shirt</h3>
+        <p>₹1598.00</p>
+        <button class="btn" onclick="buyNow(3)">Buy Now</button>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    © 2025 <b>Satiba E-Store</b> | Built with <span>❤️</span> using Django + HTML + JS
+  </footer>
+
+  <script>
+    async function addToCart(productId) {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/cart/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ product: productId, quantity: 1 })
+        });
+
+         if (response.ok) {
+      alert("✅ Added to cart successfully!");
+    } else {
+      const err = await response.json();
+      console.error("Cart error:", err);
+      alert("⚠️ Failed to add to cart. Check backend setup.");
+    }
+  } catch (error) {
+    console.error("Network error:", error);
+    alert("⚠️ Server not reachable. Is Django running?");
+  }
+    }
+
+    function buyNow(productId) {
+      window.location.href = "payment.html?product_id=" + productId;
+    }
+  </script>
+</body>
+</html>

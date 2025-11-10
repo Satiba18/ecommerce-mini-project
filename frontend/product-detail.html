@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product Detail | Satiba E-Store</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Header -->
+  <header class="hero">
+    <h1>🛍️ Satiba E-Store</h1>
+    <a href="product-list.html" class="back-link">⬅ Back to Products</a>
+  </header>
+
+  <!-- Product Detail Section -->
+  <main id="product-detail" class="product-detail"></main>
+
+  <!-- Footer -->
+  <footer>
+    <p>© 2025 <b>Satiba E-Store</b> | Built with ❤️ using Django + HTML + JS</p>
+  </footer>
+
+  <script>
+    const container = document.getElementById("product-detail");
+    const params = new URLSearchParams(window.location.search);
+    const productId = params.get("id");
+
+    async function loadProduct() {
+      try {
+        const res = await fetch(`http://127.0.0.1:8000/api/products/${productId}/`);
+        if (!res.ok) throw new Error("Product not found");
+        const product = await res.json();
+
+        // Inject product details dynamically
+        container.innerHTML = `
+          <div class="product-detail-card">
+            <img src="${product.image}" alt="${product.name}" class="detail-image" />
+            <div class="detail-info">
+              <h2>${product.name}</h2>
+              <p class="price">₹${product.price}</p>
+              <p class="desc">${product.description || "No description available."}</p>
+              <button class="btn" onclick="addToCart(${product.id})">🛒 Add to Cart</button>
+              <button class="btn-outline" onclick="goToPayment(${product.id})">💳 Buy Now</button>
+            </div>
+          </div>
+        `;
+      } catch (error) {
+        console.error("Error loading product:", error);
+        container.innerHTML = `<p class='error'>⚠️ Unable to load product details. Please try again later.</p>`;
+      }
+    }
+
+    // Add to Cart functionality
+    async function addToCart(productId) {
+      try {
+        const res = await fetch("http://127.0.0.1:8000/api/cart/", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ product_id: productId, quantity: 1 })
+        });
+
+        if (res.ok) {
+          alert("✅ Added to cart successfully!");
+          window.location.href = "cart.html";
+        } else if (res.status === 403) {
+          alert("⚠️ Please log in before adding to cart.");
+          window.location.href = "login.html";
+        } else {
+          alert("⚠️ Failed to add to cart. Check backend setup.");
+        }
+      } catch (err) {
+        console.error("Add to cart error:", err);
+        alert("⚠️ Failed to connect to backend.");
+      }
+    }
+
+    // Redirect to payment (optional)
+    function goToPayment(productId) {
+      window.location.href = `payment.html?product=${productId}`;
+    }
+
+    loadProduct();
+  </script>
+</body>
+</html>
